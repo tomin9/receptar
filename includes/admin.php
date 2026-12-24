@@ -46,7 +46,7 @@ class Rcp_Admin {
 		}
 		$zip->addFromString( 'recepty.json', (string) wp_json_encode( array(
 			'vytvorene' => wp_date( 'c' ), 'recepty' => Rcp_Recepty::all(), 'kos' => Rcp_Recepty::all( true ), 'varenia' => Rcp_Recepty::varenia(), 'obrazky' => $subory,
-		), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT ) );
+		) + Rcp_Dennik::zaloha(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT ) );
 		$zip->close();
 		nocache_headers();
 		header( 'Content-Type: application/zip' );

@@ -4,6 +4,8 @@ defined( 'ABSPATH' ) || exit;
 /** Rozhranie pre webovú kuchárku (/wp-json/receptar/v1/…), len pre prihlásených s prístupom. */
 class Rcp_Rest {
 
+	const DNI = 92;   // koľko dní denníka dostane web naraz
+
 	public static function init(): void {
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
 	}
@@ -14,6 +16,10 @@ class Rcp_Rest {
 			'varenia' => Rcp_Recepty::varenia(),
 			'skeny'   => Rcp_Subory::neprepisane(),
 			'pripojenia' => Rcp_OAuth::connections( get_current_user_id() ),
+			'oblubene' => Rcp_Dennik::oblubene( get_current_user_id() ),
+			'ciele'    => Rcp_Dennik::ciele( get_current_user_id() ),
+			'dennik'   => Rcp_Dennik::zaznamy( get_current_user_id(), wp_date( 'Y-m-d', time() - self::DNI * DAY_IN_SECONDS ), wp_date( 'Y-m-d', time() + 8 * DAY_IN_SECONDS ) ),
+			'nakup'    => Rcp_Dennik::nakup(),
 		);
 	}
 
@@ -53,6 +59,14 @@ class Rcp_Rest {
 		$add( '/recepty/(?P<id>\d+)/verzie/(?P<v>\d+)', 'POST', function ( $r ) { return Rcp_Recepty::restore_version( (int) $r['id'], (int) $r['v'] ); } );
 		$add( '/recepty/(?P<id>\d+)/varenia', 'POST', function ( $r ) { return Rcp_Recepty::add_varenie( (int) $r['id'], self::body( $r ) ); } );
 		$add( '/varenia/(?P<id>\d+)', 'DELETE', function ( $r ) { return self::done( Rcp_Recepty::delete_varenie( (int) $r['id'] ) ); } );
+		$add( '/oblubene/(?P<id>\d+)', 'POST', function ( $r ) { return Rcp_Dennik::set_oblubeny( get_current_user_id(), (int) $r['id'], ! empty( self::body( $r )['ano'] ) ); } );
+		$add( '/ciele', 'POST', function ( $r ) { return Rcp_Dennik::set_ciele( get_current_user_id(), self::body( $r ) ); } );
+		$add( '/dennik', 'POST', function ( $r ) { return Rcp_Dennik::pridaj( get_current_user_id(), self::body( $r ) ); } );
+		$add( '/dennik/(?P<id>\d+)', 'DELETE', function ( $r ) { return self::done( Rcp_Dennik::zmaz( get_current_user_id(), (int) $r['id'] ) ); } );
+		$add( '/nakup', 'POST', function ( $r ) { return Rcp_Dennik::nakup_pridaj( self::body( $r ) ); } );
+		$add( '/nakup/kupene', 'DELETE', function () { return array( 'zmazane' => Rcp_Dennik::nakup_vycisti() ); } );
+		$add( '/nakup/(?P<id>\d+)', 'POST', function ( $r ) { return self::done( Rcp_Dennik::nakup_kupene( (int) $r['id'], ! empty( self::body( $r )['kupene'] ) ) ); } );
+		$add( '/nakup/(?P<id>\d+)', 'DELETE', function ( $r ) { return self::done( Rcp_Dennik::nakup_zmaz( (int) $r['id'] ) ); } );
 		$add( '/subory', 'POST', function ( $r ) {
 			$f = $r->get_file_params();
 			return Rcp_Subory::upload( is_array( $f['subor'] ?? null ) ? $f['subor'] : array(), (string) $r->get_param( 'typ' ), (string) $r->get_param( 'nazov' ) );

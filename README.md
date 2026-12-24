@@ -5,7 +5,10 @@ WordPress plugin: súkromná rodinná kuchárka s vlastným konektorom pre Claud
 - Recepty bežia na adrese `/recepty/`, úvodnej stránky webu sa plugin nedotýka. Vidí ich len prihlásený správca a účty s rolou **Rodina**.
 - Claude (konektor) vie hľadať, viesť pri varení, zapísať spätnú väzbu, uložiť a upraviť recept a prepísať skeny. Mazať nevie.
 - Pri každej úprave sa odloží staršia verzia, zmazané recepty idú do koša.
-- Skeny sú v `wp-content/uploads/receptar`, priečinok je pre web zavretý. Zálohu (ZIP) stiahneš v Nastavenia → Receptár.
+- **Denník**: každý člen rodiny si zapisuje jedlá (z receptára alebo vlastné) a vidí prijaté kalórie, bielkoviny, sacharidy a tuky oproti svojim cieľom. Recept môže mať výživové hodnoty na porciu; podľa nich denník ponúka, čo sa ešte zmestí.
+- **Nákup**: spoločný nákupný zoznam, suroviny sa naň dajú poslať priamo z receptu. **Štatistiky**: kalórie za 7 alebo 30 dní a prehľad varenia. Srdiečkom si každý značí obľúbené recepty.
+- Claude vie cez konektor aj zapísať jedlo do denníka, povedať, koľko dnes ostáva, a pridať veci na nákup.
+- Skeny sú v `wp-content/uploads/receptar`, priečinok je pre web zavretý. Zálohu (ZIP) stiahneš v Nastavenia → Receptár; je v nej aj denník a nákup.
 - Odinštalovanie pluginu recepty nezmaže, zostanú v tabuľkách `*_rcp_*`.
 
 ## Inštalácia

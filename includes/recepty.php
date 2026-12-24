@@ -46,6 +46,7 @@ class Rcp_Recepty {
 			'nazov' => '', 'kategoria' => 'Iné', 'stitky' => array(), 'od_koho' => '', 'porcie' => null, 'jednotka_porcii' => '',
 			'cas_pripravy' => null, 'cas_varenia' => null, 'suroviny' => array(), 'postup' => array(), 'poznamka' => '',
 			'overit' => array(), 'fotka' => 0, 'skeny' => array(),
+			'kcal' => null, 'bielkoviny' => null, 'sacharidy' => null, 'tuky' => null,   // výživové hodnoty na jednu porciu
 		);
 		$has  = function ( $k ) use ( $in ) { return array_key_exists( $k, $in ); };
 
@@ -90,6 +91,12 @@ class Rcp_Recepty {
 			$ids        = array_unique( array_map( 'intval', is_array( $in['skeny'] ) ? $in['skeny'] : array() ) );
 			$d['skeny'] = array_values( array_slice( array_filter( $ids, array( 'Rcp_Subory', 'exists' ) ), 0, 20 ) );
 		}
+		if ( $has( 'kcal' ) ) { $d['kcal'] = self::cislo_alebo_null( $in['kcal'], 10000 ); }
+		foreach ( Rcp_Dennik::MAKRA as $k ) {
+			if ( $has( $k ) ) { $d[ $k ] = self::cislo_alebo_null( $in[ $k ], 1000 ); }
+			$d[ $k ] = null === $d[ $k ] ? null : round( (float) $d[ $k ], 1 );
+		}
+		$d['kcal']   = null === $d['kcal'] ? null : (int) round( (float) $d['kcal'] );
 		$d['porcie'] = null === $d['porcie'] ? null : (float) $d['porcie'];
 		return $d;
 	}

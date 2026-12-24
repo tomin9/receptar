@@ -76,6 +76,8 @@ class Rcp_App {
 			'nastavenia' => current_user_can( 'manage_options' ) ? admin_url( 'options-general.php?page=receptar' ) : '',
 			'pdf'       => RCP_URL . 'assets/pdf/',
 			'dnes'      => wp_date( 'Y-m-d' ),
+			'jedla'     => Rcp_Dennik::JEDLA,
+			'dni'       => Rcp_Rest::DNI,
 		) + Rcp_Rest::data();
 		header( "Content-Security-Policy: default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" );
 		self::head( get_bloginfo( 'name' ) . ' – recepty', 200 );
