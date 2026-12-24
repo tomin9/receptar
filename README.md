@@ -1,0 +1,22 @@
+# Rodinný receptár
+
+WordPress plugin: súkromná rodinná kuchárka s vlastným konektorom pre Claude.
+
+- Recepty bežia na úvodnej stránke webu a na `/recepty/`. Vidí ich len prihlásený správca a účty s rolou **Rodina**.
+- Claude (konektor) vie hľadať, viesť pri varení, zapísať spätnú väzbu, uložiť a upraviť recept a prepísať skeny. Mazať nevie.
+- Pri každej úprave sa odloží staršia verzia, zmazané recepty idú do koša.
+- Skeny sú v `wp-content/uploads/receptar`, priečinok je pre web zavretý. Zálohu (ZIP) stiahneš v Nastavenia → Receptár.
+- Odinštalovanie pluginu recepty nezmaže, zostanú v tabuľkách `*_rcp_*`.
+
+## Inštalácia
+
+1. Cez **Sync plug**: repozitár `tomin9/receptar`, vetva `main`, cesta prázdna, cieľový priečinok **`receptar`**, zapnúť Auto-aktivovať, uložiť a Synchronizovať teraz. (Alebo ručne: Pluginy → Pridať → Nahrať plugin → ZIP.)
+2. Adresa konektora je v receptári v časti **Claude** (`https://web/wp-json/receptar/v1/mcp`).
+3. Ďalší člen rodiny: Používatelia → Pridať, rola **Rodina**.
+
+## Vývoj
+
+Bez zostavovania, web je `assets/app.js` a `assets/app.css`. Verzia sa mení v `receptar.php` na dvoch miestach, vždy o 0.0.1.
+Kontrola prepočtu množstiev: `node testy/mnozstva.js`.
+
+Pribalené: pdf.js (Apache 2.0), OpenJPEG (BSD), písma Jost a Platypi (OFL).
