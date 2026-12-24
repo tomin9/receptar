@@ -192,6 +192,15 @@ function ram(titul) {
 	for (var i = 1; i < arguments.length; i++) pridaj(m, arguments[i]);
 	return h('div.obal', null, hlavicka(), m);
 }
+/* svetlý alebo tmavý vzhľad: bez voľby podľa zariadenia, voľba sa pamätá v prehliadači (načíta ju assets/tema.js ešte pred vykreslením) */
+function tmava() { var t = document.documentElement.getAttribute('data-tema'); return t ? t === 'tmava' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
+function prepniTemu(b) {
+	var t = tmava() ? 'svetla' : 'tmava';
+	document.documentElement.setAttribute('data-tema', t);
+	try { localStorage.setItem('rcp-tema', t); } catch (e) {}
+	Array.prototype.forEach.call(document.querySelectorAll('meta[name=theme-color]'), function (m) { m.content = t === 'tmava' ? '#0e1411' : '#ffffff'; });
+	b.setAttribute('aria-checked', String(t === 'tmava'));
+}
 function hlavicka() {
 	var c = cesta();
 	function o(kam, ikona, text, n, cls) {
@@ -201,9 +210,9 @@ function hlavicka() {
 	}
 	return h('header.hore', null,
 		a('', 'logo', [h('span.znak', null, ik('klobuk')), 'recepty']),
-		h('nav', { 'aria-label': 'Hlavná ponuka' }, o('', 'klobuk', 'Recepty'), o('skeny', 'sken', 'Skeny', D.skeny.length), o('claude', 'iskra', 'Claude'), o('novy', 'plus', ['Pridať', h('span.dlhe', null, ' recept')], 0, 'pridat')),
+		h('nav', { 'aria-label': 'Hlavná ponuka' }, o('', 'klobuk', 'Recepty'), o('skeny', 'sken', 'Skeny', D.skeny.length), o('novy', 'plus', ['Pridať', h('span.dlhe', null, ' recept')], 0, 'pridat')),
 		h('details.ja', null, h('summary', { 'aria-label': 'Účet ' + C.ja }, h('span.avatar', { 'aria-hidden': 'true' }, (C.ja || '?').charAt(0).toUpperCase()), h('span.meno', null, C.ja), ik('dole')),
-			h('div.ponuka', null, a('kos', '', 'Kôš'), C.nastavenia ? h('a', { href: C.nastavenia }, 'Nastavenia a záloha') : null, h('a', { href: C.odhlasit }, 'Odhlásiť sa'))));
+			h('div.ponuka', null, h('button.prepinac', { type: 'button', role: 'switch', 'aria-checked': String(tmava()), onclick: function () { prepniTemu(this); } }, 'Tmavý režim', h('i')), a('claude', '', 'Pripojenie Claude'), a('kos', '', 'Kôš'), C.nastavenia ? h('a', { href: C.nastavenia }, 'Nastavenia a záloha') : null, h('a', { href: C.odhlasit }, 'Odhlásiť sa'))));
 }
 document.addEventListener('click', function (e) { var d = document.querySelector('.ja[open]'); if (d && !d.contains(e.target)) d.open = false; });
 
@@ -330,7 +339,7 @@ function recept(r) {
 					r.stitky.length ? h('span', null, r.stitky.join(', ')) : null),
 				nab ? h('p.pero', null, h('b', null, 'Nabudúce: '), nab.nabuduce, h('span', null, ' (' + nab.kto + ', ' + datum(nab.datum) + ')')) : null,
 				r.overit.length ? h('div.pero', null, h('b', null, 'Treba overiť:'), h('ul', null, r.overit.map(function (x) { return h('li', null, x); }))) : null,
-				h('p.tlacidla.netlac', null, a(r.id + '/varit', 'btn.hlavne', ['Variť krok za krokom', ik('sipka')]), h('a.btn', { href: 'https://claude.ai/new?q=' + encodeURIComponent('Otvor v rodinnom receptári recept „' + r.nazov + '“ (číslo ' + r.id + ') a veď ma pri varení krok za krokom.'), target: '_blank', rel: 'noopener' }, ik('iskra'), 'Variť s Claude')))),
+				h('p.tlacidla.netlac', null, a(r.id + '/varit', 'btn.hlavne', ['Variť krok za krokom', ik('sipka')])))),
 		r.poznamka ? h('p.pribeh', null, r.poznamka) : null,
 		h('div.dvojstrana', null,
 			h('section.box', null, h('h2', null, 'Suroviny'), volic, r.suroviny.length ? sur : h('p.nic', null, 'Suroviny zatiaľ chýbajú.')),

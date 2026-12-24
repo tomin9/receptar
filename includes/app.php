@@ -98,7 +98,7 @@ class Rcp_App {
 			. '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1411" media="(prefers-color-scheme: dark)">'
 			. '<meta name="apple-mobile-web-app-title" content="Recepty"><link rel="manifest" href="' . esc_url( self::url( 'manifest.json' ) ) . '" crossorigin="use-credentials">'
 			. '<link rel="icon" href="' . esc_url( $a . 'ikony/ikona-192.png' ) . '"><link rel="apple-touch-icon" href="' . esc_url( $a . 'ikony/ikona-180.png' ) . '">'
-			. '<link rel="stylesheet" href="' . esc_url( $a . 'app.css?v=' . RCP_VERSION ) . '"></head><body>';
+			. '<link rel="stylesheet" href="' . esc_url( $a . 'app.css?v=' . RCP_VERSION ) . '"><script src="' . esc_url( $a . 'tema.js?v=' . RCP_VERSION ) . '"></script></head><body>';
 	}
 
 	/** Jednoduchá stránka so správou (súhlas pre Claude, chyby). $html musí byť už ošetrené. */

@@ -3,17 +3,23 @@
 @font-face { font-family: Platypi; src: url(fonts/platypi-italic.woff2) format("woff2"); font-weight: 300 800; font-style: italic; font-display: swap; }
 :root {
 	--pozadie: #fff; --text: #0d1411; --bledy: #5d6863; --ciara: #e4e9e6; --jemne: #f1f4f2;
-	--zelena: #08843f; --na-zelenej: #fff; --mata: #e2f6e9; --mata2: #c5ebd3;
+	--zelena: #08843f; --zelena-text: #06662f; --na-zelenej: #fff; --mata: #e2f6e9; --mata2: #c5ebd3;
 	--pozn-bg: #fff1e8; --pozn: #a43d17; --cervena: #c0362c;
 	--marhula: #f9a98c; --svetlozelena: #6dd6a0; --fialova: #c5a8ee;
 	--lista: 0rem; --dole: 0px; color-scheme: light;
 }
+/* tmavá: podľa zariadenia, kým si človek v ponuke účtu nevyberie sám (data-tema na <html>) */
 @media (prefers-color-scheme: dark) {
-	:root {
+	:root:not([data-tema=svetla]) {
 		--pozadie: #0e1411; --text: #eef3f0; --bledy: #9ba8a1; --ciara: #27322c; --jemne: #19211d;
-		--zelena: #3bcb80; --na-zelenej: #06200f; --mata: #14281d; --mata2: #23452f;
+		--zelena: #3bcb80; --zelena-text: #3bcb80; --na-zelenej: #06200f; --mata: #14281d; --mata2: #23452f;
 		--pozn-bg: #2b1c14; --pozn: #ffb596; --cervena: #ff8d84; color-scheme: dark;
 	}
+}
+:root[data-tema=tmava] {
+		--pozadie: #0e1411; --text: #eef3f0; --bledy: #9ba8a1; --ciara: #27322c; --jemne: #19211d;
+		--zelena: #3bcb80; --zelena-text: #3bcb80; --na-zelenej: #06200f; --mata: #14281d; --mata2: #23452f;
+		--pozn-bg: #2b1c14; --pozn: #ffb596; --cervena: #ff8d84; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: 8rem; }
@@ -69,8 +75,11 @@ h2:focus { outline: none; }
 .ja summary .ik { width: 1.1em; height: 1.1em; }
 .avatar { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--mata); color: var(--zelena); font-weight: 700; }
 .ponuka { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 6; min-width: 13rem; padding: .4rem; border-radius: 1rem; background: var(--pozadie); border: 1px solid var(--ciara); box-shadow: 0 12px 32px rgba(0, 0, 0, .14); }
-.ponuka a { display: block; padding: .6rem .8rem; border-radius: .7rem; color: var(--text); text-decoration: none; }
-.ponuka a:hover { background: var(--jemne); }
+.ponuka a, .ponuka button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: .6rem .8rem; border: 0; border-radius: .7rem; background: none; font: inherit; color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
+.ponuka a:hover, .ponuka button:hover { background: var(--jemne); }
+.prepinac i { position: relative; flex: none; width: 2.7rem; height: 1.5rem; border-radius: 1rem; background: var(--bledy); transition: background .2s; }
+.prepinac i::after { content: ""; position: absolute; top: .2rem; left: .2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: #fff; transition: transform .2s; }
+.prepinac[aria-checked=true] i { background: var(--zelena); } .prepinac[aria-checked=true] i::after { transform: translateX(1.2rem); }
 
 main { margin: 0 auto; max-width: 46rem; }
 main.domov { max-width: none; } main.recept { max-width: 66rem; }
@@ -170,8 +179,7 @@ a:hover > .obr img { transform: scale(1.04); }
 .uvod { display: grid; gap: 1.5rem; }
 @media (min-width: 52rem) { .uvod.sfotkou { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 2.5rem; align-items: center; } }
 .fotka { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 1.75rem; }
-.stitok { display: inline-block; margin: 0 0 .7rem; padding: .3rem .85rem; border-radius: 2rem; background: var(--mata); color: var(--zelena); font-size: .9rem; font-weight: 600; }
-@media (prefers-color-scheme: light) { .stitok { color: #06662f; } }
+.stitok { display: inline-block; margin: 0 0 .7rem; padding: .3rem .85rem; border-radius: 2rem; background: var(--mata); color: var(--zelena-text); font-size: .9rem; font-weight: 600; }
 .od { font-size: 1.15rem; font-weight: 500; margin: .5rem 0 0; }
 .recept .meta { margin-top: .7rem; font-size: 1rem; }
 .pribeh { font: italic 400 1.15rem/1.55 Platypi, Georgia, serif; white-space: pre-line; margin: 2rem 0 0; }
@@ -259,7 +267,7 @@ code { font-size: .95rem; overflow-wrap: anywhere; user-select: all; }
 	.obal { padding: 0 1.15rem calc(var(--lista) + 2.5rem + env(safe-area-inset-bottom)); }
 	.hore { position: static; display: block; height: 0; margin: 0; padding: 0; }
 	.hore::after, .logo, .meno, .ja summary .ik, .dlhe { display: none; }
-	.hore nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; height: calc(var(--lista) + env(safe-area-inset-bottom)); padding: 0 .5rem env(safe-area-inset-bottom); background: var(--pozadie); border-top: 1px solid var(--ciara); }
+	.hore nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; height: calc(var(--lista) + env(safe-area-inset-bottom)); padding: 0 .5rem env(safe-area-inset-bottom); background: var(--pozadie); border-top: 1px solid var(--ciara); }
 	.hore nav a, .hore nav .pridat { flex-direction: column; justify-content: center; gap: .1rem; margin: 0; padding: 0; border-radius: 0; background: none; align-self: stretch; color: var(--bledy); font-size: .85rem; font-weight: 500; }
 	.hore nav a[aria-current] { color: var(--zelena); font-weight: 600; }
 	.hore nav a[aria-current]::after { display: none; }

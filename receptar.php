@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Rodinný receptár
  * Description:       Súkromná rodinná kuchárka s vlastným konektorom pre Claude: recepty, varenie krok za krokom, poznámky po varení a skeny starých rodinných receptov. Beží na adrese /recepty/, vidia ju len prihlásení členovia rodiny.
- * Version:           1.0.3
+ * Version:           1.0.4
  * Requires at least: 6.4
  * Requires PHP:      8.0
  * License:           GPL-2.0-or-later
@@ -16,7 +16,7 @@ if ( defined( 'RCP_VERSION' ) ) {
 	return;
 }
 
-define( 'RCP_VERSION', '1.0.3' );
+define( 'RCP_VERSION', '1.0.4' );
 define( 'RCP_FILE', __FILE__ );
 define( 'RCP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'RCP_URL', plugin_dir_url( __FILE__ ) );
