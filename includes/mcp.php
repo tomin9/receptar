@@ -1,7 +1,7 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
-/** Konektor pre Claude (MCP, Streamable HTTP bez relácií) na /wp-json/receptar/v1/mcp. */
+/** Konektor pre Claude a ChatGPT (MCP, Streamable HTTP bez relácií) na /wp-json/receptar/v1/mcp. */
 class Rcp_MCP {
 
 	const PROTOKOLY = array( '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05' );

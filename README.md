@@ -1,6 +1,6 @@
 # Rodinný receptár
 
-WordPress plugin: súkromná rodinná kuchárka s vlastným konektorom pre Claude.
+WordPress plugin: súkromná rodinná kuchárka s vlastným konektorom pre Claude a ChatGPT.
 
 - Recepty bežia na adrese `/recepty/`, úvodnej stránky webu sa plugin nedotýka. Vidí ich len prihlásený správca a účty s rolou **Rodina**.
 - Claude (konektor) vie hľadať, viesť pri varení, zapísať spätnú väzbu, uložiť a upraviť recept a prepísať skeny. Mazať nevie.
@@ -14,7 +14,7 @@ WordPress plugin: súkromná rodinná kuchárka s vlastným konektorom pre Claud
 ## Inštalácia
 
 1. Cez **Sync plug**: repozitár `tomin9/receptar`, vetva `main`, cesta prázdna, cieľový priečinok **`receptar`**, zapnúť Auto-aktivovať, uložiť a Synchronizovať teraz. (Alebo ručne: Pluginy → Pridať → Nahrať plugin → ZIP.)
-2. Adresa konektora je v receptári v časti **Claude** (`https://web/wp-json/receptar/v1/mcp`).
+2. Adresa konektora je v receptári pod účtom v časti **Pripojenie Claude a ChatGPT** (`https://web/wp-json/receptar/v1/mcp`). Je tam aj postup pre obe aplikácie.
 3. Ďalší člen rodiny: Používatelia → Pridať, rola **Rodina**.
 
 ## Vývoj

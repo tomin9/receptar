@@ -68,18 +68,18 @@ class Rcp_Admin {
 
 		$zle = array();
 		if ( '' === (string) get_option( 'permalink_structure' ) ) { $zle[] = 'Trvalé odkazy sú nastavené na „Jednoduché“, adresa /recepty/ preto nepôjde. Zmeň ich v <a href="' . esc_url( admin_url( 'options-permalink.php' ) ) . '">Nastavenia → Trvalé odkazy</a>.'; }
-		if ( 'https' !== wp_parse_url( home_url(), PHP_URL_SCHEME ) ) { $zle[] = 'Web nemá adresu s https. Claude sa bez nej nepripojí, zmeň obe adresy v <a href="' . esc_url( admin_url( 'options-general.php' ) ) . '">Nastavenia → Všeobecné</a>.'; }
+		if ( 'https' !== wp_parse_url( home_url(), PHP_URL_SCHEME ) ) { $zle[] = 'Web nemá adresu s https. Claude ani ChatGPT sa bez nej nepripojí, zmeň obe adresy v <a href="' . esc_url( admin_url( 'options-general.php' ) ) . '">Nastavenia → Všeobecné</a>.'; }
 		if ( ! Rcp_Subory::ensure_dir() || ! wp_is_writable( Rcp_Subory::dir() ) ) { $zle[] = 'Do priečinka na obrázky sa nedá zapisovať, skeny sa neuložia.'; }
 		if ( ! wp_image_editor_supports( array( 'mime_type' => 'image/jpeg' ) ) ) { $zle[] = 'Server nevie spracovať obrázky (chýba GD alebo Imagick), skeny sa neuložia.'; }
 		foreach ( $zle as $z ) { echo '<div class="notice notice-warning inline"><p>' . wp_kses( $z, array( 'a' => array( 'href' => array() ) ) ) . '</p></div>'; }
 
 		echo '<p><a class="button button-primary" href="' . esc_url( Rcp_App::url() ) . '">Otvoriť recepty</a></p>';
-		echo '<h2>Konektor pre Claude</h2><p>V Claude otvor Nastavenia → Konektory → Pridať vlastný konektor a vlož túto adresu:</p>';
+		echo '<h2>Konektor pre Claude a ChatGPT</h2><p>V Claude otvor Nastavenia → Konektory → Pridať vlastný konektor a vlož túto adresu. Postup pre ChatGPT je v receptári v časti Pripojenie Claude a ChatGPT.</p>';
 		echo '<p><input type="text" class="regular-text code" readonly value="' . esc_attr( Rcp_OAuth::mcp_url() ) . '" onclick="this.select()"></p>';
 
 		echo '<h2>Kto má prístup</h2><p>Nového člena rodiny pridáš v <a href="' . esc_url( admin_url( 'user-new.php' ) ) . '">Používatelia → Pridať</a> s rolou <b>Rodina</b>. Uvidí len recepty, nie správu webu.</p>';
 		$form( 'rcp_nastavenia' );
-		echo '<table class="widefat striped" style="max-width:640px"><thead><tr><th>Meno</th><th>Pripojenia v Claude</th><th></th></tr></thead><tbody>';
+		echo '<table class="widefat striped" style="max-width:640px"><thead><tr><th>Meno</th><th>Pripojenia (Claude, ChatGPT)</th><th></th></tr></thead><tbody>';
 		foreach ( get_users( array( 'capability' => RCP_CAP, 'number' => 100 ) ) as $u ) {
 			$n = Rcp_OAuth::connections( (int) $u->ID );
 			echo '<tr><td>' . esc_html( $u->display_name ) . '</td><td>' . (int) $n . '</td><td>' . ( $n ? '<button class="button" name="odpojit" value="' . (int) $u->ID . '">Odpojiť</button>' : '' ) . '</td></tr>';

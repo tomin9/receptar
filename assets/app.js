@@ -234,7 +234,7 @@ function hlavicka() {
 		h('nav', { 'aria-label': 'Hlavná ponuka' }, o('dennik', 'pribor', 'Denník'), o('', 'klobuk', 'Recepty'), o('nakup', 'kosik', 'Nákup', treba), o('statistiky', 'graf', 'Štatistiky')),
 		h('details.ja', null, h('summary', { 'aria-label': 'Účet ' + C.ja }, h('span.avatar', { 'aria-hidden': 'true' }, (C.ja || '?').charAt(0).toUpperCase()), h('span.meno', null, C.ja), ik('dole')),
 			h('div.ponuka', null, h('button.prepinac', { type: 'button', role: 'switch', 'aria-checked': String(tmava()), onclick: function () { prepniTemu(this); } }, 'Tmavý režim', h('i')),
-				a('skeny', '', ['Skeny na prepis', D.skeny.length ? h('span.pocet', null, D.skeny.length) : null]), a('claude', '', 'Pripojenie Claude'), a('kos', '', 'Kôš'), C.nastavenia ? h('a', { href: C.nastavenia }, 'Nastavenia a záloha') : null, h('a', { href: C.odhlasit }, 'Odhlásiť sa'))));
+				a('skeny', '', ['Skeny na prepis', D.skeny.length ? h('span.pocet', null, D.skeny.length) : null]), a('claude', '', 'Pripojenie Claude a ChatGPT'), a('kos', '', 'Kôš'), C.nastavenia ? h('a', { href: C.nastavenia }, 'Nastavenia a záloha') : null, h('a', { href: C.odhlasit }, 'Odhlásiť sa'))));
 }
 document.addEventListener('click', function (e) { var d = document.querySelector('.ja[open]'); if (d && !d.contains(e.target)) d.open = false; });
 
@@ -290,8 +290,8 @@ function zoznam() {
 		return ram('Rodinné recepty',
 			h('p', null, 'Zatiaľ je tu prázdno. Prvý recept pridáš takto:'),
 			h('ul.zaciatok', null,
-				h('li', null, a('skeny', '', 'Nahraj skeny'), ' starých receptov a Claude ich prepíše.'),
-				h('li', null, a('claude', '', 'Pripoj Claude'), ' a nadiktuj mu recept v chate.'),
+				h('li', null, a('skeny', '', 'Nahraj skeny'), ' starých receptov a Claude alebo ChatGPT ich prepíše.'),
+				h('li', null, a('claude', '', 'Pripoj Claude alebo ChatGPT'), ' a nadiktuj mu recept v chate.'),
 				h('li', null, a('novy', '', 'Napíš recept'), ' ručne.')));
 	}
 	vypisCipy(); vypis();
@@ -327,7 +327,7 @@ function dennik() {
 	/* návrhy: recepty, ktoré sa zmestia do toho, čo dnes ešte ostáva */
 	var volne = Object.keys(C.jedla).filter(function (k) { return !z.some(function (x) { return x.jedlo === k; }); })[0], navrhy;
 	var vhodne = D.recepty.filter(function (r) { return r.kcal && r.kcal <= zv; }).sort(function (x, y) { return (y.fotka ? 1 : 0) - (x.fotka ? 1 : 0) || (oblubeny(y.id) ? 1 : 0) - (oblubeny(x.id) ? 1 : 0) || priemer(y.id) - priemer(x.id) || y.kcal - x.kcal; });
-	if (!D.recepty.some(function (r) { return r.kcal; })) navrhy = [h('div.riadok', null, h('h2', null, 'Čo uvariť')), h('p.nic', null, 'Recepty zatiaľ nemajú kalórie. Doplníš ich pri úprave receptu, alebo o ich odhad požiadaj Claude.'), tip()];
+	if (!D.recepty.some(function (r) { return r.kcal; })) navrhy = [h('div.riadok', null, h('h2', null, 'Čo uvariť')), h('p.nic', null, 'Recepty zatiaľ nemajú kalórie. Doplníš ich pri úprave receptu, alebo o ich odhad požiadaj Claude či ChatGPT.'), tip()];
 	else if (zv <= 0 || !vhodne.length) navrhy = [h('div.riadok', null, h('h2', null, zv <= 0 ? 'Cieľ na tento deň je naplnený' : 'Do ' + zv + ' kcal sa nezmestí žiadny recept'), a('', 'viac', ['Všetky recepty', ik('sipka')]))];
 	else navrhy = [h('div.riadok', null, h('h2', null, (volne && den === C.dnes ? C.jedla[volne] + ' do ' : 'Do ') + zv + ' kcal'), a('', 'viac', ['Všetky recepty', ik('sipka')])),
 		vhodne[0].fotka ? velka(vhodne[0]) : null, h('ul.karty', null, vhodne.slice(vhodne[0].fotka ? 1 : 0, vhodne[0].fotka ? 4 : 3).map(polozka))];
@@ -719,7 +719,7 @@ function skeny() {
 		h('p', null, 'Odfoť alebo naskenuj staré recepty a nahraj ich sem. Fotky aj PDF, pokojne viac naraz.'),
 		h('p', null, h('label.btn.hlavne.subor', null, 'Nahrať skeny', inp)), stav,
 		D.skeny.length ? [
-			h('p', null, 'Potom napíš v Claude: ', h('b', null, 'Prepíš nové skeny do receptára.'), ' ', kopiruj('Prepíš nové skeny do receptára.')),
+			h('p', null, 'Potom napíš v Claude alebo ChatGPT: ', h('b', null, 'Prepíš nové skeny do receptára.'), ' ', kopiruj('Prepíš nové skeny do receptára.')),
 			h('div.skeny.velke', null, D.skeny.map(function (s) {
 				return h('div', null, h('a', { href: obrazok(s.id), target: '_blank' }, h('img', { src: obrazok(s.id, 'nahlad'), alt: s.nazov || 'Sken ' + s.id, loading: 'lazy' })),
 					h('label', null, h('input', { type: 'checkbox', onchange: function () { if (this.checked) vybrane[s.id] = 1; else delete vybrane[s.id]; rucne.hidden = !Object.keys(vybrane).length; } }), ' ', s.nazov || 'Sken ' + s.id),
@@ -736,17 +736,24 @@ function kopiruj(text) {
 	});
 }
 function claude() {
-	return ram('Varenie s Claude',
-		h('p', null, 'Claude vie v receptári hľadať, viesť ťa pri varení, zapísať, ako to dopadlo, a prepísať skeny.'),
-		D.pripojenia ? h('p', null, h('b', null, 'Tvoj účet je pripojený.'), ' ', btn('Odpojiť', function () { if (confirm('Odpojiť Claude od tvojho účtu?')) api('/pripojenia', 'DELETE').then(obnovData).then(kresli).catch(chyba); })) : null,
-		h('h2', null, 'Ako ho pripojiť'),
+	function adresa() { return h('li', null, 'Vlož túto adresu:', h('p.adresa', null, h('code', null, C.konektor), ' ', kopiruj(C.konektor))); }
+	return ram('Pripojenie Claude a ChatGPT',
+		h('p', null, 'Cez konektor vie Claude aj ChatGPT v receptári hľadať, viesť ťa pri varení, zapísať, ako to dopadlo, prepísať skeny, zapísať jedlo do denníka a pridať veci na nákup. Oba používajú tú istú adresu a každý člen rodiny sa pripája svojím účtom.'),
+		D.pripojenia ? h('p', null, h('b', null, 'Tvoj účet má ' + sklon(D.pripojenia, 'pripojenie', 'pripojenia', 'pripojení') + '.'), ' ', btn('Odpojiť všetky', function () { if (confirm('Odpojiť Claude aj ChatGPT od tvojho účtu?')) api('/pripojenia', 'DELETE').then(obnovData).then(kresli).catch(chyba); })) : null,
+		h('h2', null, 'Claude'),
 		h('ol.postup', null,
 			h('li', null, 'V Claude na počítači otvor ', h('b', null, 'Nastavenia'), ' a ', h('b', null, 'Konektory'), ', potom ', h('b', null, 'Pridať vlastný konektor'), '.'),
-			h('li', null, 'Vlož túto adresu:', h('p.adresa', null, h('code', null, C.konektor), ' ', kopiruj(C.konektor))),
+			adresa(),
 			h('li', null, 'Klikni na ', h('b', null, 'Pripojiť'), ', prihlás sa svojím účtom z tohto webu a potvrď ', h('b', null, 'Povoliť'), '. Potom funguje aj v mobile.')),
-		h('h2', null, 'Čo mu môžeš napísať'),
-		h('ul.vety', null, ['Varíme dnes halušky pre šiestich, veď ma krok za krokom.', 'Čo sa dá uvariť zo zemiakov a kapusty?', 'Prepíš nové skeny do receptára.', 'Ulož tento recept: …', 'Koláč vyšiel dobre, nabudúce dáme menej cukru.'].map(function (v) { return h('li', null, v); })),
-		C.spravca ? [h('h2', null, 'Ďalší člen rodiny'), h('p', null, 'Vytvor mu účet s rolou ', h('b', null, 'Rodina'), '. Uvidí len recepty a do svojho Claude sa pripojí rovnako.'), h('p.tlacidla', null, h('a.btn', { href: C.spravca }, 'Pridať účet'), h('a.btn', { href: C.nastavenia }, 'Nastavenia a záloha'))] : null);
+		h('h2', null, 'ChatGPT'),
+		h('ol.postup', null,
+			h('li', null, 'V prehliadači na počítači otvor ', h('b', null, 'chatgpt.com/plugins'), ', klikni na plus a vyber ', h('b', null, 'Add custom MCP server'), '.'),
+			h('li', null, 'Daj mu meno, napríklad Recepty, a do poľa ', h('b', null, 'Server URL'), ' vlož adresu. Prihlásenie nechaj na ', h('b', null, 'OAuth'), '.', h('p.adresa', null, h('code', null, C.konektor), ' ', kopiruj(C.konektor))),
+			h('li', null, 'Potvrď upozornenie, klikni na ', h('b', null, 'Create as a plugin'), ' a plugin si nainštaluj. Pri prvom použití sa prihlás účtom z tohto webu a potvrď ', h('b', null, 'Povoliť'), '.')),
+		h('p.drobne', null, 'ChatGPT si pred každým zápisom (uloženie receptu, jedlo do denníka, nákup) vypýta potvrdenie. Vlastné konektory nemusia byť dostupné v každom predplatnom ChatGPT.'),
+		h('h2', null, 'Čo im môžeš napísať'),
+		h('ul.vety', null, ['Varíme dnes halušky pre šiestich, veď ma krok za krokom.', 'Čo sa dá uvariť zo zemiakov a kapusty?', 'Prepíš nové skeny do receptára.', 'Ulož tento recept: …', 'Koláč vyšiel dobre, nabudúce dáme menej cukru.', 'Na obed som mal dve porcie tekvicovej polievky, zapíš mi to.', 'Pridaj suroviny na halušky na nákup.'].map(function (v) { return h('li', null, v); })),
+		C.spravca ? [h('h2', null, 'Ďalší člen rodiny'), h('p', null, 'Vytvor mu účet s rolou ', h('b', null, 'Rodina'), '. Uvidí len receptár a do svojho Claude alebo ChatGPT sa pripojí rovnako.'), h('p.tlacidla', null, h('a.btn', { href: C.spravca }, 'Pridať účet'), h('a.btn', { href: C.nastavenia }, 'Nastavenia a záloha'))] : null);
 }
 
 /* ------------------------------------------------------------------ staršie verzie a kôš */

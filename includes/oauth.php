@@ -2,7 +2,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Prihlásenie konektora v Claude (OAuth 2.1, PKCE S256, dynamická registrácia). Človek sa prihlási svojím účtom
+ * Prihlásenie konektora v Claude alebo ChatGPT (OAuth 2.1, PKCE S256, dynamická registrácia). Človek sa prihlási svojím účtom
  * vo WordPresse a klikne „Povoliť“. V databáze sú len odtlačky tokenov.
  *
  *   /recepty-oauth/.well-known/…            opis servera (aj na koreňových adresách s cestou, kde ich Claude hľadá)
@@ -128,13 +128,21 @@ class Rcp_OAuth {
 		return array_map( function ( $v ) { return is_scalar( $v ) ? (string) $v : ''; }, $in );
 	}
 
-	/** Vrátiť sa smie len do Claude alebo na vlastný počítač (Claude Code). */
+	/** Vrátiť sa smie len do Claude, do ChatGPT (iba na jeho dve adresy pre konektory) alebo na vlastný počítač (Claude Code). */
 	public static function redirect_ok( string $u ): bool {
 		$p = wp_parse_url( $u );
 		if ( ! is_array( $p ) || empty( $p['scheme'] ) || empty( $p['host'] ) || isset( $p['fragment'] ) || isset( $p['user'] ) ) { return false; }
 		$h = strtolower( $p['host'] );
 		if ( in_array( $h, array( 'localhost', '127.0.0.1' ), true ) ) { return in_array( $p['scheme'], array( 'http', 'https' ), true ); }
-		return 'https' === $p['scheme'] && in_array( $h, (array) apply_filters( 'receptar_redirect_hosts', array( 'claude.ai', 'claude.com' ) ), true );
+		if ( 'https' !== $p['scheme'] || isset( $p['port'] ) ) { return false; }
+		if ( 'chatgpt.com' === $h ) { return (bool) preg_match( '#^/connector(_platform_oauth_redirect|/oauth/[A-Za-z0-9_-]+)$#', (string) ( $p['path'] ?? '' ) ); }
+		return in_array( $h, (array) apply_filters( 'receptar_redirect_hosts', array( 'claude.ai', 'claude.com' ) ), true );
+	}
+
+	/** Ako sa volá aplikácia, do ktorej sa človek po súhlase vráti. */
+	public static function kto( string $redirect_uri ): string {
+		$h = strtolower( (string) wp_parse_url( $redirect_uri, PHP_URL_HOST ) );
+		return 'chatgpt.com' === $h ? 'ChatGPT' : ( in_array( $h, array( 'localhost', '127.0.0.1' ), true ) ? 'Claude Code' : 'Claude' );
 	}
 
 	/* ---------------------------------------------------------------- registrácia aplikácie */
@@ -171,7 +179,7 @@ class Rcp_OAuth {
 		}
 		$app = self::find( 'app', $p['client_id'] );
 		if ( ! $app || ! in_array( $p['redirect_uri'], (array) ( $app['data']['uris'] ?? array() ), true ) ) {
-			Rcp_App::page( 'Toto pripojenie nepoznám', '<p>Odober konektor v Claude a pridaj ho znova.</p>', 400 );
+			Rcp_App::page( 'Toto pripojenie nepoznám', '<p>Odober konektor v Claude alebo ChatGPT a pridaj ho znova.</p>', 400 );
 		}
 		$back = function ( array $q ) use ( $p ) {
 			$q = array_filter( $q + array( 'state' => $p['state'], 'iss' => self::issuer() ), 'strlen' );
@@ -198,7 +206,7 @@ class Rcp_OAuth {
 		}
 		if ( $post ) {
 			if ( ! wp_verify_nonce( (string) ( $src['_rcp'] ?? '' ), 'rcp_suhlas_' . $p['client_id'] ) ) {
-				Rcp_App::page( 'Stránka bola otvorená pridlho', '<p>Spusti pripojenie v Claude znova.</p>', 400 );
+				Rcp_App::page( 'Stránka bola otvorená pridlho', '<p>Spusti pripojenie znova.</p>', 400 );
 			}
 			if ( '1' !== ( $src['ano'] ?? '' ) ) { $back( array( 'error' => 'access_denied' ) ); }
 			$code = self::random();
@@ -207,11 +215,12 @@ class Rcp_OAuth {
 		}
 		$hidden = wp_nonce_field( 'rcp_suhlas_' . $p['client_id'], '_rcp', false, false );
 		foreach ( $p as $k => $v ) { $hidden .= '<input type="hidden" name="' . esc_attr( $k ) . '" value="' . esc_attr( $v ) . '">'; }
+		$kto = self::kto( $p['redirect_uri'] );
 		Rcp_App::page(
-			'Pripojiť receptár do Claude?',
-			'<p>Prihlásený účet: <b>' . esc_html( $u->display_name ) . '</b>. Claude (' . esc_html( (string) wp_parse_url( $p['redirect_uri'], PHP_URL_HOST ) ) . ') bude môcť:</p>'
-			. '<ul><li>čítať recepty, poznámky po varení a skeny</li><li>pridávať a upravovať recepty, staršie verzie zostanú uložené</li><li>zapísať, ako varenie dopadlo</li></ul>'
-			. '<p>Mazať nevie nič. Pripojenie zrušíš v Claude alebo v receptári v časti Claude.</p>'
+			'Pripojiť receptár do ' . $kto . '?',
+			'<p>Prihlásený účet: <b>' . esc_html( $u->display_name ) . '</b>. ' . esc_html( $kto ) . ' (' . esc_html( (string) wp_parse_url( $p['redirect_uri'], PHP_URL_HOST ) ) . ') bude môcť:</p>'
+			. '<ul><li>čítať recepty, poznámky po varení a skeny</li><li>pridávať a upravovať recepty, staršie verzie zostanú uložené</li><li>zapísať, ako varenie dopadlo</li><li>čítať tvoj denník jedál a zapisovať doň</li><li>čítať nákupný zoznam a pridávať naň</li></ul>'
+			. '<p>Mazať nevie nič. Pripojenie zrušíš v ' . esc_html( $kto ) . ' alebo v receptári v časti Pripojenie Claude a ChatGPT.</p>'
 			. '<form method="post" action="' . esc_url( self::issuer() . '/authorize' ) . '">' . $hidden
 			. '<p class="tlacidla"><button class="btn hlavne" name="ano" value="1">Povoliť</button> <button class="btn" name="ano" value="0">Zamietnuť</button></p></form>'
 		);
