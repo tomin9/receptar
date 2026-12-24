@@ -60,8 +60,17 @@ function pisSuroviny(list) {
 	return out.join('\n');
 }
 function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+/* prvý čas spomenutý v kroku („piecť 20–25 minút“) v sekundách, pri rozsahu ten kratší; 0 = krok čas neuvádza */
+function trvanie(text) {
+	var t = String(text || ''), m = t.match(/(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)(?:\s*(?:[-–]|až)\s*\d+(?:[.,]\d+)?)?\s*(hod[a-zíáúý]*|h|min[a-zíúý]*|sek[a-zú]*)(?![a-záäčďéíľĺňóôŕšťúýž])/i), n;
+	if (!m) return /štvrť\s*hodin/i.test(t) ? 900 : /pol\s+hodin/i.test(t) ? 1800 : 0;
+	var z = m[1].match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/);
+	n = z ? (+z[1] || 0) + (+z[3] ? z[2] / z[3] : 0) : parseFloat(m[1].replace(',', '.'));
+	n = Math.round(n * (/^h/i.test(m[2]) ? 3600 : /^m/i.test(m[2]) ? 60 : 1));
+	return n > 0 && n <= 86400 ? n : 0;
+}
 
-if (typeof module !== 'undefined' && module.exports) { module.exports = { prepocitaj: prepocitaj, cislo: cislo, citajSuroviny: citajSuroviny, pisSuroviny: pisSuroviny, norm: norm }; return; }
+if (typeof module !== 'undefined' && module.exports) { module.exports = { prepocitaj: prepocitaj, cislo: cislo, citajSuroviny: citajSuroviny, pisSuroviny: pisSuroviny, norm: norm, trvanie: trvanie }; return; }
 
 /* ------------------------------------------------------------------ základ */
 
@@ -93,13 +102,15 @@ function a(cesta, cls, x) {
 	return h('a' + (cls ? '.' + cls : ''), { href: C.zaklad + cesta, onclick: function (ev) { if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button) return; ev.preventDefault(); chod(cesta); } }, x);
 }
 function btn(text, fn, cls) { return h('button.btn' + (cls ? '.' + cls : ''), { type: 'button', onclick: fn }, text); }
+function ik(meno) { return h('span.ik.ik-' + meno, { 'aria-hidden': 'true' }); }
+function slovo(n, a1, a2, a5) { return n === 1 ? a1 : n > 1 && n < 5 ? a2 : a5; }
 function najdi(id) { return D.recepty.filter(function (r) { return r.id === id; })[0]; }
 function vareniaK(id) { return D.varenia.filter(function (v) { return v.recept_id === id; }); }
 function datum(s) { var p = s.split('-'); return +p[2] + '. ' + +p[1] + '. ' + p[0]; }
 function datumT(t) { return new Date(t * 1000).toLocaleString('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
 function minuty(n) { return n < 60 ? n + ' min' : Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + n % 60 + ' min' : ''); }
 function obrazok(id, v) { return C.zaklad + 'subor/' + id + (v ? '?v=' + v : ''); }
-function sklon(n, a1, a2, a5) { return n + ' ' + (n === 1 ? a1 : n > 1 && n < 5 ? a2 : a5); }
+function sklon(n, a1, a2, a5) { return n + ' ' + slovo(n, a1, a2, a5); }
 function hviezdy(n) { return h('span.hviezdy', { role: 'img', 'aria-label': 'Hodnotenie ' + String(n).replace('.', ',') + ' z 5' }, '★★★★★'.slice(0, Math.round(n)), h('span.prazdne', null, '★★★★★'.slice(Math.round(n)))); }
 function priemer(id) { var x = vareniaK(id).map(function (v) { return v.hodnotenie; }).filter(Boolean); return x.length ? x.reduce(function (p, q) { return p + q; }, 0) / x.length : 0; }
 
@@ -183,23 +194,70 @@ function ram(titul) {
 }
 function hlavicka() {
 	var c = cesta();
-	function o(kam, text, n) { var x = a(kam, '', [text, n ? h('span.pocet', null, n) : null]); if (c === kam) x.setAttribute('aria-current', 'page'); return x; }
-	return h('header.hore', null, h('nav', { 'aria-label': 'Hlavná ponuka' }, o('', 'Recepty'), o('skeny', 'Skeny', D.skeny.length), o('claude', 'Claude')), a('novy', 'btn.hlavne', 'Pridať'));
+	function o(kam, ikona, text, n, cls) {
+		var x = a(kam, cls || '', [ik(ikona), h('span', null, text), n ? h('span.pocet', null, n) : null]);
+		if (c === kam || (kam === '' && /^\d+(\/|$)/.test(c))) x.setAttribute('aria-current', 'page');
+		return x;
+	}
+	return h('header.hore', null,
+		a('', 'logo', [h('span.znak', null, ik('klobuk')), 'recepty']),
+		h('nav', { 'aria-label': 'Hlavná ponuka' }, o('', 'klobuk', 'Recepty'), o('skeny', 'sken', 'Skeny', D.skeny.length), o('claude', 'iskra', 'Claude'), o('novy', 'plus', ['Pridať', h('span.dlhe', null, ' recept')], 0, 'pridat')),
+		h('details.ja', null, h('summary', { 'aria-label': 'Účet ' + C.ja }, h('span.avatar', { 'aria-hidden': 'true' }, (C.ja || '?').charAt(0).toUpperCase()), h('span.meno', null, C.ja), ik('dole')),
+			h('div.ponuka', null, a('kos', '', 'Kôš'), C.nastavenia ? h('a', { href: C.nastavenia }, 'Nastavenia a záloha') : null, h('a', { href: C.odhlasit }, 'Odhlásiť sa'))));
 }
+document.addEventListener('click', function (e) { var d = document.querySelector('.ja[open]'); if (d && !d.contains(e.target)) d.open = false; });
 
 /* ------------------------------------------------------------------ zoznam */
 
+function nahlad(r) { return h('span.obr', null, r.fotka ? h('img', { src: obrazok(r.fotka, 'nahlad'), alt: '', loading: 'lazy' }) : ik('miska')); }
+function udaje(r) {
+	var cas = (r.cas_pripravy || 0) + (r.cas_varenia || 0);
+	return h('span.meta', null, cas ? h('span', null, ik('hodiny'), minuty(cas)) : null, r.od_koho ? h('span', null, r.od_koho) : null, r.overit.length ? h('span.cervene', null, 'treba overiť') : null);
+}
+function polozka(r) {
+	var p = priemer(r.id), o = nahlad(r);
+	if (p) o.appendChild(h('span.znamka', null, ik('hviezda'), h('span.skryte', null, 'Hodnotenie '), p.toFixed(1).replace('.', ',')));
+	return h('li', null, a(String(r.id), 'karta', [o, h('span.nazov', null, r.nazov), udaje(r)]));
+}
+/* tip na dnes: každý deň iný recept s fotkou, celý deň ten istý */
+function tip() {
+	var f = D.recepty.filter(function (r) { return r.fotka; });
+	if (!f.length) return null;
+	var r = f[Math.floor(Date.parse(C.dnes) / 86400000) % f.length];
+	return [h('div.riadok', null, h('h2', null, 'Tip na dnes')),
+		a(String(r.id), 'hlavna', [h('span.obr', null, h('img', { src: obrazok(r.fotka), alt: '' })), h('span.text', null, h('span.nazov', null, r.nazov), udaje(r), h('span.btn', null, 'Zobraziť recept', ik('sipka')))])];
+}
+/* súhrn: koľko receptov už rodina varila, čoho je najviac a čo sa varilo naposledy */
+function prehlad() {
+	var n = D.recepty.length, varene = D.recepty.filter(function (r) { return vareniaK(r.id).length; }).length, kat = {}, videne = {}, posl = [];
+	D.recepty.forEach(function (r) { kat[r.kategoria] = (kat[r.kategoria] || 0) + 1; });
+	var top = Object.keys(kat).sort(function (x, y) { return kat[y] - kat[x] || x.localeCompare(y, 'sk'); }).slice(0, 3);
+	D.varenia.forEach(function (v) { var r = najdi(v.recept_id); if (r && !videne[r.id] && posl.length < 4) { videne[r.id] = 1; posl.push([r, v]); } });
+	return h('aside.bok', null,
+		h('div.prehlad', null,
+			h('div.cisla', null,
+				h('div', null, h('b', null, varene), h('span', null, slovo(varene, 'varený', 'varené', 'varených'))),
+				h('div.graf', { style: '--p:' + Math.round(100 * varene / n), role: 'img', 'aria-label': sklon(n, 'recept', 'recepty', 'receptov') + ', z toho ' + varene + ' už varených' }, h('b', null, n), h('span', null, slovo(n, 'recept', 'recepty', 'receptov'))),
+				a('skeny', '', [h('b', null, D.skeny.length), h('span', null, 'na prepis')])),
+			top.length > 1 ? h('ul.pruhy', null, top.map(function (k) {
+				return h('li', null, h('button', { type: 'button', 'aria-label': k + ': ' + sklon(kat[k], 'recept', 'recepty', 'receptov') + ', zobraziť', onclick: function () { filter.kat = k; filter.q = ''; kresli(); } }, h('b', null, k), h('i', { style: '--w:' + Math.round(100 * kat[k] / kat[top[0]]) }), h('span', null, kat[k])));
+			})) : null),
+		posl.length ? [h('h2', null, 'Naposledy varené'), h('ul.naposledy', null, posl.map(function (x) {
+			return h('li', null, a(String(x[0].id), '', [nahlad(x[0]), h('span.text', null, h('b', null, x[0].nazov), h('span.drobne', null, datum(x[1].datum) + (x[1].kto ? ' · ' + x[1].kto : '')), x[1].hodnotenie ? hviezdy(x[1].hodnotenie) : null), h('span.kruh', null, ik('sipka'))]));
+		}))] : null);
+}
 function zoznam() {
-	var telo = h('div'), hladat = h('input', { type: 'search', id: 'hladat', placeholder: 'Názov, surovina alebo od koho', value: filter.q, autocomplete: 'off', oninput: function () { filter.q = this.value; vypis(); } });
+	var telo = h('div'), hore = h('div'), pocet = h('h2');
+	var hladat = h('input', { type: 'search', id: 'hladat', placeholder: 'Hľadať recept alebo surovinu', value: filter.q, autocomplete: 'off', oninput: function () { filter.q = this.value; vypis(); } });
 	var kat = C.kategorie.filter(function (k) { return D.recepty.some(function (r) { return r.kategoria === k; }); });
 	if (filter.kat && kat.indexOf(filter.kat) < 0) filter.kat = '';
 	var cipy = h('div.cipy', { role: 'group', 'aria-label': 'Kategória' });
 	function vypisCipy() {
 		cipy.replaceChildren();
 		if (kat.length < 2) return;
-		[''].concat(kat).forEach(function (k) { cipy.appendChild(h('button', { type: 'button', 'aria-pressed': String(filter.kat === k), onclick: function () { filter.kat = k; vypisCipy(); vypis(); } }, k || 'Všetko')); });
+		[''].concat(kat).forEach(function (k) { cipy.appendChild(h('button', { type: 'button', 'aria-pressed': String(filter.kat === k), onclick: function () { filter.kat = k; vypisCipy(); vypis(); } }, k || 'Všetky')); });
 	}
-	var zorad = h('select', { id: 'zorad', onchange: function () { filter.zorad = this.value; vypis(); } }, [['nazov', 'podľa abecedy'], ['nove', 'od najnovších'], ['varene', 'naposledy varené'], ['hodnotenie', 'najlepšie hodnotené']].map(function (x) { return h('option', { value: x[0], selected: filter.zorad === x[0] }, x[1]); }));
+	var zorad = h('select', { id: 'zorad', 'aria-label': 'Zoradiť', onchange: function () { filter.zorad = this.value; vypis(); } }, [['nazov', 'Podľa abecedy'], ['nove', 'Od najnovších'], ['varene', 'Naposledy varené'], ['hodnotenie', 'Najlepšie hodnotené']].map(function (x) { return h('option', { value: x[0], selected: filter.zorad === x[0] }, x[1]); }));
 	function vypis() {
 		var slova = norm(filter.q).split(' ').filter(Boolean);
 		var r = D.recepty.filter(function (x) {
@@ -210,7 +268,10 @@ function zoznam() {
 		var abc = function (x, y) { return x.nazov.localeCompare(y.nazov, 'sk'); };
 		var posl = function (x) { var v = vareniaK(x.id)[0]; return v ? v.datum : ''; };
 		r.sort(filter.zorad === 'nove' ? function (x, y) { return y.vytvorene - x.vytvorene || y.id - x.id; } : filter.zorad === 'varene' ? function (x, y) { return posl(y).localeCompare(posl(x)) || abc(x, y); } : filter.zorad === 'hodnotenie' ? function (x, y) { return priemer(y.id) - priemer(x.id) || abc(x, y); } : abc);
-		telo.replaceChildren(r.length ? h('ul.register', null, r.map(polozka)) : h('p.nic', null, 'Nič také tu nie je. Skús kratšie slovo, napríklad „halušk“.'));
+		var vsetky = !slova.length && !filter.kat;
+		hore.replaceChildren(); if (vsetky) pridaj(hore, tip());
+		pocet.textContent = vsetky ? 'Všetky recepty' : (filter.kat || 'Nájdené') + ' (' + r.length + ')';
+		telo.replaceChildren(r.length ? h('ul.karty', null, r.map(polozka)) : h('p.nic', null, 'Nič také tu nie je. Skús kratšie slovo, napríklad „halušk“.'));
 	}
 	if (!D.recepty.length) {
 		return ram('Rodinné recepty',
@@ -221,13 +282,10 @@ function zoznam() {
 				h('li', null, a('novy', '', 'Napíš recept'), ' ručne.')));
 	}
 	vypisCipy(); vypis();
-	return ram('Rodinné recepty', h('div.hladanie', null, h('label.skryte', { 'for': 'hladat' }, 'Hľadať'), hladat, cipy), h('p.riadok', null, h('span', null, sklon(D.recepty.length, 'recept', 'recepty', 'receptov')), h('label', null, 'Zoradiť ', zorad)), telo, h('p.pata', null, a('kos', '', 'Kôš'), ' ', h('a', { href: C.odhlasit }, 'Odhlásiť ' + C.ja)));
-}
-function polozka(r) {
-	var p = priemer(r.id), cas = (r.cas_pripravy || 0) + (r.cas_varenia || 0);
-	return h('li', null, a(String(r.id), '', [
-		h('span.text', null, h('span.nazov', null, r.nazov), h('span.drobne', null, [r.od_koho, cas ? minuty(cas) : ''].filter(Boolean).join(' · '), p ? [' ', hviezdy(p)] : null, r.overit.length ? h('span.cervene', null, ' treba overiť') : null)),
-		r.fotka ? h('img', { src: obrazok(r.fotka, 'nahlad'), alt: '', loading: 'lazy', width: 64, height: 64 }) : null]));
+	return h('div.obal', null, hlavicka(), h('main.domov', null, h('h1.nadpis', null, 'Rodinné recepty'),
+		h('div.stlpce', null,
+			h('div.hlavny', null, h('div.hladanie', null, h('label.skryte', { 'for': 'hladat' }, 'Hľadať'), hladat, cipy), hore, h('div.riadok', null, pocet, zorad), telo),
+			prehlad())));
 }
 
 /* ------------------------------------------------------------------ recept */
@@ -255,26 +313,32 @@ function zoznamSurovin(r) {
 	return out;
 }
 function recept(r) {
-	var sur = h('div'), v = vareniaK(r.id), nab = v.filter(function (x) { return x.nabuduce; })[0];
-	var casy = [r.cas_pripravy ? 'príprava ' + minuty(r.cas_pripravy) : '', r.cas_varenia ? 'varenie ' + minuty(r.cas_varenia) : ''].filter(Boolean).join(', ');
+	var sur = h('div'), v = vareniaK(r.id), nab = v.filter(function (x) { return x.nabuduce; })[0], p = priemer(r.id);
 	var volic = r.suroviny.length ? volicPorcii(r, function () { sur.replaceChildren.apply(sur, zoznamSurovin(r)); }) : null;
 	var dlg = h('div');
 	return h('div.obal', null, hlavicka(), h('main.recept', null,
-		h('p.drobne', null, r.kategoria), h('h1', null, r.nazov),
-		r.od_koho ? h('p.od', null, 'od: ' + r.od_koho) : null,
-		casy || r.stitky.length ? h('p.drobne', null, casy, casy && r.stitky.length ? ' · ' : '', r.stitky.join(', ')) : null,
-		nab ? h('p.pero', null, h('b', null, 'Nabudúce: '), nab.nabuduce, h('span', null, ' (' + nab.kto + ', ' + datum(nab.datum) + ')')) : null,
-		r.overit.length ? h('div.pero', null, h('b', null, 'Treba overiť:'), h('ul', null, r.overit.map(function (x) { return h('li', null, x); }))) : null,
-		h('p.tlacidla.netlac', null, a(r.id + '/varit', 'btn.hlavne', 'Variť krok za krokom'), h('a.btn', { href: 'https://claude.ai/new?q=' + encodeURIComponent('Otvor v rodinnom receptári recept „' + r.nazov + '“ (číslo ' + r.id + ') a veď ma pri varení krok za krokom.'), target: '_blank', rel: 'noopener' }, 'Variť s Claude')),
-		r.fotka ? h('img.fotka', { src: obrazok(r.fotka), alt: r.nazov }) : null,
+		h('p.spat.netlac', null, a('', 'kruh', ik('spat')), a('', '', 'Recepty')),
+		h('div.uvod' + (r.fotka ? '.sfotkou' : ''), null,
+			r.fotka ? h('img.fotka', { src: obrazok(r.fotka), alt: r.nazov }) : null,
+			h('div', null,
+				h('p.stitok', null, r.kategoria), h('h1', null, r.nazov),
+				r.od_koho ? h('p.od', null, 'od: ' + r.od_koho) : null,
+				h('p.meta', null,
+					r.cas_pripravy ? h('span', null, ik('hodiny'), 'príprava ' + minuty(r.cas_pripravy)) : null,
+					r.cas_varenia ? h('span', null, r.cas_pripravy ? null : ik('hodiny'), 'varenie ' + minuty(r.cas_varenia)) : null,
+					p ? h('span', null, hviezdy(p), ' ' + sklon(v.length, 'varenie', 'varenia', 'varení')) : null,
+					r.stitky.length ? h('span', null, r.stitky.join(', ')) : null),
+				nab ? h('p.pero', null, h('b', null, 'Nabudúce: '), nab.nabuduce, h('span', null, ' (' + nab.kto + ', ' + datum(nab.datum) + ')')) : null,
+				r.overit.length ? h('div.pero', null, h('b', null, 'Treba overiť:'), h('ul', null, r.overit.map(function (x) { return h('li', null, x); }))) : null,
+				h('p.tlacidla.netlac', null, a(r.id + '/varit', 'btn.hlavne', ['Variť krok za krokom', ik('sipka')]), h('a.btn', { href: 'https://claude.ai/new?q=' + encodeURIComponent('Otvor v rodinnom receptári recept „' + r.nazov + '“ (číslo ' + r.id + ') a veď ma pri varení krok za krokom.'), target: '_blank', rel: 'noopener' }, ik('iskra'), 'Variť s Claude')))),
 		r.poznamka ? h('p.pribeh', null, r.poznamka) : null,
 		h('div.dvojstrana', null,
-			h('section', null, h('h2', null, 'Suroviny'), volic, r.suroviny.length ? sur : h('p.nic', null, 'Suroviny zatiaľ chýbajú.')),
+			h('section.box', null, h('h2', null, 'Suroviny'), volic, r.suroviny.length ? sur : h('p.nic', null, 'Suroviny zatiaľ chýbajú.')),
 			h('section', null, h('h2', null, 'Postup'), r.postup.length ? h('ol.postup', null, r.postup.map(function (x) { return h('li', null, x); })) : h('p.nic', null, 'Postup zatiaľ chýba.'))),
 		h('section', null, h('h2', null, 'Ako to dopadlo'), v.length ? h('ul.dennik', null, v.map(function (x) {
 			return h('li', null, h('p.drobne', null, datum(x.datum) + ', ' + x.kto + (x.porcie ? ', ' + x.porcie : '') + ' ', x.hodnotenie ? hviezdy(x.hodnotenie) : null,
 				h('button.odkaz.netlac', { type: 'button', onclick: function () { if (confirm('Zmazať tento záznam z varenia?')) api('/varenia/' + x.id, 'DELETE').then(obnovData).then(kresli).catch(chyba); } }, 'Zmazať')),
-				x.poznamka ? h('p.rukou', null, x.poznamka) : null, x.nabuduce ? h('p.rukou', null, 'Nabudúce: ' + x.nabuduce) : null);
+				x.poznamka ? h('p.rukou', null, x.poznamka) : null, x.nabuduce ? h('p.rukou', null, h('b', null, 'Nabudúce: '), x.nabuduce) : null);
 		})) : h('p.nic', null, 'Tento recept ste ešte nehodnotili.'), dlg,
 			h('p.netlac', null, btn('Zapísať varenie', function () { this.parentNode.hidden = true; dlg.replaceChildren(poVareni(r)); dlg.querySelector('textarea').focus(); }))),
 		r.skeny.length ? h('section.netlac', null, h('h2', null, 'Originál'), h('div.skeny', null, r.skeny.map(function (s, i) { return h('a', { href: obrazok(s), target: '_blank' }, h('img', { src: obrazok(s, 'nahlad'), alt: 'Originál receptu, strana ' + (i + 1), loading: 'lazy' })); }))) : null,
@@ -301,27 +365,75 @@ function poVareni(r, hotovo) {
 
 /* ------------------------------------------------------------------ varenie krok za krokom */
 
+function dveCifry(n) { return (n < 10 ? '0' : '') + n; }
+function hodinky(s) { var hd = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (hd ? hd + ':' + dveCifry(m) : dveCifry(m)) + ':' + dveCifry(s % 60); }
+
 function varenie(r) {
-	var i = 0, zamok = null, telo = h('div'), kroky = r.postup.length;
+	var i = 0, zamok = null, telo = h('div'), pokrok = h('div.pokrok', { 'aria-hidden': 'true' }), kroky = r.postup.length;
+	/* časovač beží ďalej aj po prechode na iný krok; naraz je len jeden */
+	var cas = null, tik = null, zvuk = null;
 	function drz() { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (z) { if (koniec) zamok = z; else z.release(); }).catch(function () {}); }
 	function klaves(e) { if (/^(INPUT|TEXTAREA|BUTTON|A|SUMMARY)$/.test(e.target.tagName)) return; if (e.key === 'ArrowRight') posun(1); if (e.key === 'ArrowLeft') posun(-1); }
 	document.addEventListener('visibilitychange', drz); document.addEventListener('keydown', klaves);
 	setTimeout(drz, 0);
-	koniec = function () { document.removeEventListener('visibilitychange', drz); document.removeEventListener('keydown', klaves); if (zamok) zamok.release().catch(function () {}); };
+	koniec = function () { document.removeEventListener('visibilitychange', drz); document.removeEventListener('keydown', klaves); clearInterval(tik); if (zvuk) zvuk.close().catch(function () {}); if (zamok) zamok.release().catch(function () {}); };
 	function posun(o) { var n = i + o; if (n < 0 || n > kroky + 1) return; i = n; krok(); window.scrollTo(0, 0); var t = telo.querySelector('h2'); if (t) t.focus(); }
+
+	function zostava() { return cas.koniec ? Math.max(0, Math.ceil((cas.koniec - Date.now()) / 1000)) : cas.zvysok; }
+	function zvon() {
+		if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+		if (!zvuk) return;
+		[0, 0.4, 0.8].forEach(function (t) {
+			var o = zvuk.createOscillator(), g = zvuk.createGain(), od = zvuk.currentTime + t;
+			o.frequency.value = 880; o.connect(g); g.connect(zvuk.destination);
+			g.gain.setValueAtTime(0.001, od); g.gain.exponentialRampToValueAtTime(0.4, od + 0.03); g.gain.exponentialRampToValueAtTime(0.001, od + 0.32);
+			o.start(od); o.stop(od + 0.35);
+		});
+	}
+	function tikni() {
+		if (cas && cas.koniec && zostava() === 0) {
+			cas.koniec = 0; cas.zvysok = 0; cas.hotovo = true; clearInterval(tik); zvon();
+			if (cas.krok !== i) oznam('Čas pri kroku ' + cas.krok + ' vypršal.');
+			krok(true); return;
+		}
+		Array.prototype.forEach.call(telo.querySelectorAll('[data-cas]'), function (e) { e.textContent = hodinky(zostava()); });
+	}
+	function spusti(k, sek) {
+		var A = window.AudioContext || window.webkitAudioContext;
+		try { zvuk = zvuk || (A ? new A() : null); if (zvuk && zvuk.state === 'suspended') zvuk.resume(); } catch (e) { zvuk = null; }
+		if (!cas || cas.krok !== k || cas.hotovo) cas = { krok: k, zvysok: sek, koniec: 0 };
+		cas.koniec = Date.now() + cas.zvysok * 1000;
+		clearInterval(tik); tik = setInterval(tikni, 250);
+	}
+	function casovac(k, sek) {
+		var moj = cas && cas.krok === k ? cas : null, bezi = !!(moj && moj.koniec), hotovo = !!(moj && moj.hotovo);
+		var b = h('button.kruh', { type: 'button', 'aria-label': bezi ? 'Zastaviť časovač' : hotovo ? 'Spustiť časovač znova' : 'Spustiť časovač', onclick: function () {
+			if (bezi) { cas.zvysok = zostava(); cas.koniec = 0; clearInterval(tik); } else spusti(k, sek);
+			krok(true);
+		} }, ik(bezi ? 'pauza' : 'hraj'));
+		return h('div.casovac' + (hotovo ? '.dobehol' : ''), { role: 'timer' }, ik('stopky'), h('b', moj && !hotovo ? { 'data-cas': '' } : null, hotovo ? 'Čas vypršal' : hodinky(moj ? zostava() : sek)),
+			moj && !bezi && !hotovo && moj.zvysok < sek ? h('button.odkaz', { type: 'button', onclick: function () { cas = null; krok(true); } }, 'Od začiatku') : null, b);
+	}
+
 	var suroviny = h('div');
 	var volic = r.suroviny.length ? volicPorcii(r, function () { suroviny.replaceChildren.apply(suroviny, zoznamSurovin(r)); }) : null;
 	var prip = h('div', null, volic, suroviny);
-	function krok() {
-		var nab = vareniaK(r.id).filter(function (x) { return x.nabuduce; })[0], cast;
-		if (i === 0) cast = [h('h2', { tabindex: -1 }, 'Priprav si'), nab ? h('p.pero', null, h('b', null, 'Minule ste si poznačili: '), nab.nabuduce) : null, r.suroviny.length ? prip : h('p.nic', null, 'Suroviny v recepte chýbajú.')];
-		else if (i <= kroky) cast = [h('h2', { tabindex: -1 }, 'Krok ' + i + ' z ' + kroky), h('p.velky', null, r.postup[i - 1]), r.suroviny.length ? h('details', null, h('summary', null, 'Suroviny'), prip) : null];
+	function krok(ostan) {
+		var nab = vareniaK(r.id).filter(function (x) { return x.nabuduce; })[0], cast, sek, zameranie = ostan && document.activeElement && document.activeElement.getAttribute('aria-label');
+		pokrok.replaceChildren.apply(pokrok, r.postup.map(function (x, n) { return h('i' + (n < i ? '.bolo' : '')); }));
+		if (i === 0) cast = [r.fotka ? h('img.fotka', { src: obrazok(r.fotka), alt: '' }) : null, h('h2', { tabindex: -1 }, 'Priprav si'), nab ? h('p.pero', null, h('b', null, 'Minule ste si poznačili: '), nab.nabuduce) : null, r.suroviny.length ? prip : h('p.nic', null, 'Suroviny v recepte chýbajú.')];
+		else if (i <= kroky) { sek = trvanie(r.postup[i - 1]); cast = [h('h2', { tabindex: -1 }, 'Krok ' + i + ' z ' + kroky), h('p.velky', null, r.postup[i - 1]), sek ? casovac(i, sek) : null, r.suroviny.length ? h('details', null, h('summary', null, 'Suroviny'), prip) : null]; }
 		else cast = [h('h2', { tabindex: -1 }, 'Dobrú chuť!'), h('p', null, 'Ako to dopadlo? Poznámka „nabudúce“ sa ukáže hore pri recepte.'), poVareni(r, function () { chod(String(r.id)); })];
-		telo.replaceChildren(); pridaj(telo, cast);
-		pridaj(telo, h('div.listovanie', null, i > 0 ? btn('Späť', function () { posun(-1); }) : h('span'), i <= kroky ? btn(i === 0 && kroky ? 'Začať' : i < kroky ? 'Ďalší krok' : 'Hotovo', function () { posun(1); }, 'hlavne') : h('span')));
+		telo.replaceChildren();
+		if (cas && cas.krok !== i && (cas.koniec || cas.hotovo)) pridaj(telo, h('button.bezi', { type: 'button', onclick: function () { i = cas.krok; krok(); } }, ik('stopky'), 'Krok ' + cas.krok + ' · ', h('span', cas.hotovo ? null : { 'data-cas': '' }, cas.hotovo ? 'čas vypršal' : hodinky(zostava()))));
+		pridaj(telo, cast);
+		var spat = i > 0 ? h('button.kruh', { type: 'button', 'aria-label': 'Predošlý krok', onclick: function () { posun(-1); } }, ik('spat')) : null;
+		pridaj(telo, h('div.listovanie', null, spat, i <= kroky ? btn([i === 0 && kroky ? 'Začať variť' : i < kroky ? 'Ďalší krok' : 'Hotovo', ik('sipka')], function () { posun(1); }, 'hlavne') : null));
+		if (zameranie) { var z = telo.querySelector('.casovac .kruh'); if (z) z.focus(); }
 	}
 	krok();
-	return h('div.obal.kuchyna', null, h('header.hore', null, h('h1', null, r.nazov), a(String(r.id), 'btn', 'Zavrieť')), h('main', null, telo));
+	var zavriet = a(String(r.id), 'kruh', ik('krizik')); zavriet.setAttribute('aria-label', 'Zavrieť varenie');
+	return h('div.obal.kuchyna', null, h('header.hore', null, zavriet, h('h1', null, r.nazov), h('i')), pokrok, h('main', null, telo));
 }
 
 /* ------------------------------------------------------------------ pridanie a úprava */

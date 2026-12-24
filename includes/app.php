@@ -95,7 +95,7 @@ class Rcp_App {
 		$a = RCP_URL . 'assets/';
 		echo '<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
 			. '<title>' . esc_html( $title ) . '</title><meta name="robots" content="noindex">'
-			. '<meta name="theme-color" content="#f7fafd" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#10182b" media="(prefers-color-scheme: dark)">'
+			. '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1411" media="(prefers-color-scheme: dark)">'
 			. '<meta name="apple-mobile-web-app-title" content="Recepty"><link rel="manifest" href="' . esc_url( self::url( 'manifest.json' ) ) . '" crossorigin="use-credentials">'
 			. '<link rel="icon" href="' . esc_url( $a . 'ikony/ikona-192.png' ) . '"><link rel="apple-touch-icon" href="' . esc_url( $a . 'ikony/ikona-180.png' ) . '">'
 			. '<link rel="stylesheet" href="' . esc_url( $a . 'app.css?v=' . RCP_VERSION ) . '"></head><body>';
@@ -140,7 +140,7 @@ class Rcp_App {
 		$i = RCP_URL . 'assets/ikony/';
 		echo wp_json_encode( array(
 			'name' => 'Rodinný receptár', 'short_name' => 'Recepty', 'lang' => 'sk', 'start_url' => self::url(), 'scope' => self::url(), 'display' => 'standalone',
-			'background_color' => '#f7fafd', 'theme_color' => '#f7fafd',
+			'background_color' => '#ffffff', 'theme_color' => '#ffffff',
 			'icons' => array(
 				array( 'src' => $i . 'ikona-192.png', 'sizes' => '192x192', 'type' => 'image/png' ),
 				array( 'src' => $i . 'ikona-512.png', 'sizes' => '512x512', 'type' => 'image/png' ),

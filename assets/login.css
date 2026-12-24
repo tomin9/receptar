@@ -1,6 +1,10 @@
 @font-face { font-family: Jost; src: url(fonts/jost.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
-body.login { background: #f7fafd; background-image: linear-gradient(#dfe8f2 1px, transparent 1px), linear-gradient(90deg, #dfe8f2 1px, transparent 1px); background-size: 22px 22px; color: #182a4d; font-family: Jost, system-ui, sans-serif; font-size: 16px; }
+body.login { background: #fff; color: #0d1411; font-family: Jost, system-ui, sans-serif; font-size: 16px; }
 .login h1 a, .login .wp-login-logo a { background: none !important; text-indent: 0 !important; width: auto !important; height: auto !important; font-size: 0 !important; }
-.login h1 a::after, .login .wp-login-logo a::after { content: "Rodinné recepty"; font-size: 30px; font-weight: 600; color: #182a4d; }
-.login form { border: 1px solid #c9d5e4; border-radius: 3px; box-shadow: none; }
-.login .button-primary { background: #1d4fb8 !important; border-color: #1d4fb8 !important; }
+.login h1 a::after, .login .wp-login-logo a::after { content: "Rodinné recepty"; font-size: 32px; font-weight: 700; letter-spacing: -.02em; color: #0d1411; }
+.login form { border: 0; border-radius: 28px; background: #e2f6e9; box-shadow: none; }
+.login form .input, .login input[type=text], .login input[type=password] { border: 1.5px solid transparent; border-radius: 14px; background: #fff; }
+.login form .input:focus, .login input[type=text]:focus, .login input[type=password]:focus { border-color: #08843f; box-shadow: none; }
+.login .button-primary { background: #08843f !important; border-color: #08843f !important; border-radius: 999px !important; padding: 2px 22px !important; font-weight: 600; }
+.login .button.wp-hide-pw { color: #08843f; }
+.login #nav a, .login #backtoblog a { color: #5d6863; }

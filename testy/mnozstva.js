@@ -18,4 +18,8 @@ assert.deepStrictEqual(R.citajSuroviny(R.pisSuroviny(s)), s);
 assert.strictEqual(R.citajSuroviny('250g masla')[0].jednotka, 'g');
 assert.strictEqual(R.citajSuroviny('100 ml')[0].nazov, 'ml');
 assert.strictEqual(R.norm('Bryndzové Halušky'), 'bryndzove halusky');
-console.log('množstvá a suroviny: v poriadku');
+/* časovač pri varení: prvý čas v texte kroku, v sekundách */
+const casy = [['Peč 20 minút pri 180 °C.', 1200], ['Var 2-3 min.', 120], ['Nechaj kysnúť 1 hodinu', 3600], ['Peč 1,5 hodiny', 5400], ['Odlož na 1/2 hodiny', 1800], ['Dus 1 1/2 hod', 5400], ['Nechaj pol hodiny postáť', 1800],
+	['Miešaj 30 sekúnd', 30], ['Pridaj 2 hrnčeky múky a 200 ml mlieka', 0], ['Rozpáľ rúru na 180 stupňov', 0], ['Opekaj 4 minúty, potom otoč a 10 minút nechaj', 240], ['Piecť 45 až 50 minút', 2700], ['', 0]];
+casy.forEach(([t, s]) => assert.strictEqual(R.trvanie(t), s, t));
+console.log('množstvá, suroviny a časy: v poriadku');
