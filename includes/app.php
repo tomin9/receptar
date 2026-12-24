@@ -1,7 +1,7 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
-/** Webová kuchárka: úvodná stránka webu a /recepty/…, obrázky a prihlásenie. */
+/** Webová kuchárka na /recepty/…, obrázky a prihlásenie. Ostatných adries webu sa nedotýka. */
 class Rcp_App {
 
 	public static function init(): void {
@@ -27,15 +27,10 @@ class Rcp_App {
 		nocache_headers();
 	}
 
-	public static function on_home(): bool {
-		return '1' === get_option( 'rcp_uvod', '1' );
-	}
-
 	public static function route(): void {
 		if ( is_admin() || wp_doing_cron() || empty( $_SERVER['REQUEST_URI'] ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) { return; }
 		$path = self::request_path();
 		if ( ! in_array( $_SERVER['REQUEST_METHOD'] ?? 'GET', array( 'GET', 'HEAD' ), true ) ) { return; }
-		if ( '/' === $path && self::on_home() && '' === (string) ( $_SERVER['QUERY_STRING'] ?? '' ) ) { self::shell(); }
 		if ( ! preg_match( '#^/recepty(/|$)#', $path ) ) { return; }
 
 		if ( preg_match( '#^/recepty/subor/(\d+)$#', $path, $m ) ) { self::file( (int) $m[1] ); }
@@ -144,7 +139,7 @@ class Rcp_App {
 		status_header( 200 );
 		$i = RCP_URL . 'assets/ikony/';
 		echo wp_json_encode( array(
-			'name' => 'Rodinný receptár', 'short_name' => 'Recepty', 'lang' => 'sk', 'start_url' => self::url(), 'scope' => home_url( '/' ), 'display' => 'standalone',
+			'name' => 'Rodinný receptár', 'short_name' => 'Recepty', 'lang' => 'sk', 'start_url' => self::url(), 'scope' => self::url(), 'display' => 'standalone',
 			'background_color' => '#f7fafd', 'theme_color' => '#f7fafd',
 			'icons' => array(
 				array( 'src' => $i . 'ikona-192.png', 'sizes' => '192x192', 'type' => 'image/png' ),
@@ -169,8 +164,10 @@ class Rcp_App {
 		return $remember && user_can( $uid, RCP_CAP ) && ! user_can( $uid, 'edit_posts' ) ? 90 * DAY_IN_SECONDS : $dlzka;
 	}
 
+	/** Vzhľad receptára má prihlásenie len vtedy, keď sa človek vracia do receptov. */
 	public static function login_style(): void {
-		if ( ! self::on_home() ) { return; }
+		$to = isset( $_REQUEST['redirect_to'] ) && is_string( $_REQUEST['redirect_to'] ) ? (string) wp_parse_url( wp_unslash( $_REQUEST['redirect_to'] ), PHP_URL_PATH ) : '';
+		if ( ! preg_match( '#/recepty(-oauth)?(/|$)#', $to ) ) { return; }
 		wp_enqueue_style( 'receptar-login', RCP_URL . 'assets/login.css', array(), RCP_VERSION );
 	}
 }

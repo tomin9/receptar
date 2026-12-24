@@ -20,8 +20,6 @@ class Rcp_Admin {
 		check_admin_referer( 'rcp_nastavenia' );
 		if ( isset( $_POST['odpojit'] ) ) {
 			Rcp_OAuth::disconnect( absint( $_POST['odpojit'] ) );
-		} else {
-			update_option( 'rcp_uvod', isset( $_POST['uvod'] ) ? '1' : '0' );
 		}
 		wp_safe_redirect( admin_url( 'options-general.php?page=receptar&ulozene=1' ) );
 		exit;
@@ -76,10 +74,6 @@ class Rcp_Admin {
 		foreach ( $zle as $z ) { echo '<div class="notice notice-warning inline"><p>' . wp_kses( $z, array( 'a' => array( 'href' => array() ) ) ) . '</p></div>'; }
 
 		echo '<p><a class="button button-primary" href="' . esc_url( Rcp_App::url() ) . '">Otvoriť recepty</a></p>';
-		echo '<h2>Úvodná stránka</h2>';
-		$form( 'rcp_nastavenia' );
-		echo '<p><label><input type="checkbox" name="uvod" value="1"' . checked( Rcp_App::on_home(), true, false ) . '> Otvárať recepty na úvodnej stránke webu. Neprihlásený človek uvidí len prihlásenie.</label></p><p><button class="button">Uložiť</button></p></form>';
-
 		echo '<h2>Konektor pre Claude</h2><p>V Claude otvor Nastavenia → Konektory → Pridať vlastný konektor a vlož túto adresu:</p>';
 		echo '<p><input type="text" class="regular-text code" readonly value="' . esc_attr( Rcp_OAuth::mcp_url() ) . '" onclick="this.select()"></p>';
 

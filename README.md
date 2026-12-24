@@ -2,7 +2,7 @@
 
 WordPress plugin: súkromná rodinná kuchárka s vlastným konektorom pre Claude.
 
-- Recepty bežia na úvodnej stránke webu a na `/recepty/`. Vidí ich len prihlásený správca a účty s rolou **Rodina**.
+- Recepty bežia na adrese `/recepty/`, úvodnej stránky webu sa plugin nedotýka. Vidí ich len prihlásený správca a účty s rolou **Rodina**.
 - Claude (konektor) vie hľadať, viesť pri varení, zapísať spätnú väzbu, uložiť a upraviť recept a prepísať skeny. Mazať nevie.
 - Pri každej úprave sa odloží staršia verzia, zmazané recepty idú do koša.
 - Skeny sú v `wp-content/uploads/receptar`, priečinok je pre web zavretý. Zálohu (ZIP) stiahneš v Nastavenia → Receptár.
